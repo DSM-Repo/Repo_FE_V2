@@ -1,4 +1,5 @@
 import { expect, test, apiBaseUrl } from './test-fixtures'
+import { authenticateWithAccessToken, createTestAccessToken } from './auth-fixtures'
 
 const accessTokenStorageKey = 'repo.auth.accessToken'
 
@@ -295,6 +296,54 @@ test.describe('public route smoke', () => {
     await expect(page.getByRole('heading', { name: '도서관' })).toBeVisible()
     await expect(page.getByLabel('오혜민 이력서 1쪽')).toBeVisible()
     await expect(page.getByLabel('김태균 이력서 1쪽')).toBeVisible()
+  })
+
+  test('keeps company library filters visible beside or above the resumes', async ({ page }) => {
+    const accessToken = createTestAccessToken('COMPANY')
+    const students = [
+      { classNumber: 1, major: '프론트엔드', studentId: 1, studentName: '가학생', studentNumber: '3101' },
+      { classNumber: 2, major: '백엔드', studentId: 2, studentName: '나학생', studentNumber: '3201' },
+    ]
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await authenticateWithAccessToken(page, accessToken)
+    await page.route(`${apiBaseUrl}/library`, (route) => route.fulfill({ json: [{ cohort: 9, date: 2026, year: 3 }] }))
+    await page.route(`${apiBaseUrl}/library/search?*`, (route) => route.fulfill({ json: { content: students, totalElements: students.length } }))
+    for (const student of students) {
+      await page.route(`${apiBaseUrl}/library/${student.studentId}`, (route) =>
+        route.fulfill({ json: createLibraryResume({ ...student, name: student.studentName }) }),
+      )
+    }
+
+    await page.goto('/library')
+    await page.getByRole('link', { name: '2026 9기 3학년 포트폴리오 열람' }).click()
+
+    const filters = page.getByRole('complementary', { name: '도서관 필터' })
+    const firstResume = page.getByLabel('가학생 이력서 1쪽')
+    const secondResume = page.getByLabel('나학생 이력서 1쪽')
+    const viewer = page.locator('[data-resume-viewport]')
+    await expect(filters.getByRole('checkbox', { name: '프론트엔드' })).toBeInViewport()
+    await expect(page.getByRole('button', { name: '도서관 필터 열기' })).toHaveCount(0)
+    await expect(firstResume).toBeVisible()
+    await expect(secondResume).toBeVisible()
+    const desktopViewer = (await viewer.boundingBox())!
+    expect((await filters.boundingBox())!.x).toBeGreaterThanOrEqual(desktopViewer.x + desktopViewer.width)
+
+    await filters.getByRole('checkbox', { name: '2반' }).check()
+    await filters.getByRole('button', { name: '적용하기' }).click()
+    await expect(filters).toBeVisible()
+    await expect(firstResume).toHaveCount(0)
+    await expect(secondResume).toBeVisible()
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await expect(filters.getByRole('heading', { name: '필터링' })).toBeInViewport()
+    const mobileFilters = (await filters.boundingBox())!
+    expect(mobileFilters.y + mobileFilters.height).toBeLessThanOrEqual((await viewer.boundingBox())!.y)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+    await filters.getByRole('button', { name: '초기화' }).click()
+    await filters.getByRole('button', { name: '적용하기' }).click()
+    await expect(filters.getByRole('checkbox', { name: '2반' })).not.toBeChecked()
+    await expect(firstResume).toBeVisible()
   })
 
   test('loads every public student search page when more students exist', async ({ page }) => {

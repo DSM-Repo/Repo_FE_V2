@@ -85,6 +85,8 @@ All spacing derives from 4px.
 
 Layout: 기업 인증 화면 — 좌상단 Repo 로고와 화면 중앙의 단일 폼 → cover (첨부 디자인 기준). 화면이 낮을 때 문서가 세로로 스크롤되며 코드 네 칸은 한 줄에서 줄어든다.
 
+Layout: 기업 도서관 이력서 열람 — 검색 도구 아래에 이력서와 오른쪽 필터를 배치한다. 좁은 화면에서는 필터가 이력서 위로 이동한다.
+
 ## 5. Components
 
 ### AppHeader

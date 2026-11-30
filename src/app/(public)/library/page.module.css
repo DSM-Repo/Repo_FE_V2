@@ -61,6 +61,17 @@
   margin: 0 auto;
 }
 
+.resumeResults {
+  display: grid;
+  min-width: 0;
+  gap: 34px;
+  align-content: start;
+}
+
+.resumeLibraryWithFilters .downloadButton {
+  position: static;
+}
+
 .viewerToolbar {
   position: relative;
   display: flex;
@@ -217,6 +228,15 @@
   box-shadow: -12px 0 30px rgb(0 0 0 / 32%);
 }
 
+.filterPanel.inlineFilterPanel {
+  overflow: hidden;
+  width: 100%;
+  border: 1px solid var(--repo-bg-main-lighter);
+  border-radius: 12px;
+  background: var(--repo-bg-main);
+  box-shadow: none;
+}
+
 .filterPanelHeader {
   display: flex;
   min-height: 58px;
@@ -287,6 +307,15 @@
   border-radius: 5px;
 }
 
+.inlineFilterPanel .filterOptions label {
+  overflow-wrap: anywhere;
+}
+
+.inlineFilterPanel .filterOptions label:has(:focus-visible) {
+  outline: 2px solid var(--repo-main);
+  outline-offset: 2px;
+}
+
 .filterEmptyMessage {
   margin: 0;
   color: var(--repo-gray-500);
@@ -334,6 +363,44 @@
 .filterResetButton:hover,
 .filterApplyButton:hover {
   background: var(--repo-bg-main-lighter);
+}
+
+@media (min-width: 1200px) {
+  .resumeLibraryWithFilters {
+    grid-template-columns: minmax(0, 1fr) 280px;
+    column-gap: var(--space-6);
+  }
+
+  .resumeLibraryWithFilters .viewerToolbar {
+    grid-column: 1 / -1;
+  }
+
+  .inlineFilterPanel {
+    position: sticky;
+    top: var(--space-5);
+    max-height: calc(100dvh - 2 * var(--space-5));
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+  }
+
+  .resumeLibraryWithFilters .resumeResults {
+    grid-column: 1;
+    grid-row: 2;
+  }
+}
+
+@media (max-width: 1199px) {
+  .inlineFilterPanel .filterPanelBody {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+    padding: var(--space-4);
+  }
+
+  .inlineFilterPanel .filterOptions label,
+  .inlineFilterPanel .filterActions button {
+    min-height: 44px;
+  }
 }
 
 .sheets {
