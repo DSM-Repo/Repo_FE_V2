@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useSearchParams } from 'next/navigation'
 
-import { getSavedAccessToken } from '@/features/auth/api'
+import { getAuthRoleFromAccessToken, getSavedAccessToken } from '@/features/auth/api'
 import { getDepartmentFromSchoolNumber } from '@/app/(student)/resume/ResumeEditorSheet'
 import {
   getLibraryBooks,
@@ -298,6 +298,7 @@ export function LibraryPageContent({ showsLoadError }: LibraryPageContentProps) 
   const [draftFilters, setDraftFilters] = useState<LibraryFilters>({ classes: [], majors: [] })
   const selectedDate = parseSelectedDate(searchParams.get('date'))
   const navigationItems = getLibraryNavigationItems(accessToken)
+  const showsInlineFilters = Boolean(accessToken && getAuthRoleFromAccessToken(accessToken, { ignoreExpiration: true }) === 'company')
   const libraryBooks = loadState.kind === 'success' ? loadState.books.map(toLibraryBookCard) : []
   const normalizedSearchKeyword = searchKeyword.trim()
   const searchedStudents = useMemo(
@@ -518,6 +519,83 @@ export function LibraryPageContent({ showsLoadError }: LibraryPageContentProps) 
     }
   }, [accessToken, normalizedSearchKeyword, searchedStudents, selectedDate, studentSearchState.kind])
 
+  const filterPanel = (
+    <aside className={showsInlineFilters ? `${styles.filterPanel} ${styles.inlineFilterPanel}` : styles.filterPanel} aria-label="도서관 필터">
+      <header className={styles.filterPanelHeader}>
+        <h2>필터링</h2>
+        {showsInlineFilters ? null : (
+          <button className={styles.filterCloseButton} type="button" aria-label="필터 닫기" onClick={() => setIsFilterPanelOpen(false)}>
+            ×
+          </button>
+        )}
+      </header>
+      <div className={styles.filterPanelBody}>
+        <section className={styles.filterGroup}>
+          <h3>전공</h3>
+          <div className={styles.filterOptions}>
+            {filterMajorOptions.length > 0 ? (
+              filterMajorOptions.map((major) => (
+                <CheckboxOption
+                  checked={draftFilters.majors.includes(major)}
+                  key={major}
+                  onCheckedChange={() =>
+                    setDraftFilters((currentFilters) => ({
+                      ...currentFilters,
+                      majors: toggleStringFilter(currentFilters.majors, major),
+                    }))
+                  }
+                >
+                  {major}
+                </CheckboxOption>
+              ))
+            ) : (
+              <p className={styles.filterEmptyMessage}>선택할 전공이 없습니다.</p>
+            )}
+          </div>
+        </section>
+        <section className={styles.filterGroup}>
+          <h3>반</h3>
+          <div className={styles.filterOptions}>
+            {filterClassOptions.map((classNumber) => (
+              <CheckboxOption
+                checked={draftFilters.classes.includes(classNumber)}
+                key={classNumber}
+                onCheckedChange={() =>
+                  setDraftFilters((currentFilters) => ({
+                    ...currentFilters,
+                    classes: toggleNumberFilter(currentFilters.classes, classNumber),
+                  }))
+                }
+              >
+                {classNumber}반
+              </CheckboxOption>
+            ))}
+          </div>
+        </section>
+      </div>
+      <footer className={styles.filterActions}>
+        <button
+          className={styles.filterResetButton}
+          type="button"
+          onClick={() => setDraftFilters({ classes: [], majors: [] })}
+        >
+          초기화
+        </button>
+        <button
+          className={styles.filterApplyButton}
+          type="button"
+          onClick={() => {
+            setActiveFilters(draftFilters)
+            setVisiblePageIndex(0)
+            setIsFilterPanelOpen(false)
+          }}
+        >
+          적용하기
+        </button>
+      </footer>
+    </aside>
+  )
+
   return (
     <main className={styles.page}>
       <AppHeader activeItem="library" items={navigationItems} showLogout={Boolean(accessToken)} />
@@ -555,20 +633,22 @@ export function LibraryPageContent({ showsLoadError }: LibraryPageContentProps) 
             ) : null}
           </div>
         ) : (
-          <section className={styles.resumeLibrary} aria-label={`${selectedDate}학년도 학생 이력서 목록`}>
+          <section className={showsInlineFilters ? `${styles.resumeLibrary} ${styles.resumeLibraryWithFilters}` : styles.resumeLibrary} aria-label={`${selectedDate}학년도 학생 이력서 목록`}>
             <div className={styles.viewerToolbar}>
-              <button
-                className={styles.filterButton}
-                type="button"
-                aria-label="도서관 필터 열기"
-                aria-pressed={isFilterPanelOpen}
-                onClick={() => {
-                  setDraftFilters(activeFilters)
-                  setIsFilterPanelOpen(true)
-                }}
-              >
-                <span aria-hidden="true" />
-              </button>
+              {showsInlineFilters ? null : (
+                <button
+                  className={styles.filterButton}
+                  type="button"
+                  aria-label="도서관 필터 열기"
+                  aria-pressed={isFilterPanelOpen}
+                  onClick={() => {
+                    setDraftFilters(activeFilters)
+                    setIsFilterPanelOpen(true)
+                  }}
+                >
+                  <span aria-hidden="true" />
+                </button>
+              )}
               <SearchField
                 aria-label="학생 이름 검색"
                 className={styles.searchField}
@@ -584,109 +664,116 @@ export function LibraryPageContent({ showsLoadError }: LibraryPageContentProps) 
                 전체 PDF 다운로드
               </Button>
             </div>
-            {hasActiveFilters(activeFilters) ? (
-              <div className={styles.activeFilters} aria-label="적용된 필터">
-                {activeFilters.classes.map((classNumber) => (
-                  <Tag
-                    key={`class-${classNumber}`}
-                    removeLabel={`${classNumber}반 필터 삭제`}
-                    onRemove={() => {
-                      setActiveFilters((currentFilters) => ({
-                        ...currentFilters,
-                        classes: currentFilters.classes.filter((currentClass) => currentClass !== classNumber),
-                      }))
-                      setVisiblePageIndex(0)
-                    }}
-                  >
-                    {classNumber}반
-                  </Tag>
-                ))}
-                {activeFilters.majors.map((major) => (
-                  <Tag
-                    key={`major-${major}`}
-                    removeLabel={`${major} 필터 삭제`}
-                    onRemove={() => {
-                      setActiveFilters((currentFilters) => ({
-                        ...currentFilters,
-                        majors: currentFilters.majors.filter((currentMajor) => currentMajor !== major),
-                      }))
-                      setVisiblePageIndex(0)
-                    }}
-                  >
-                    {major}
-                  </Tag>
-                ))}
-              </div>
-            ) : null}
-            <div data-resume-viewport className={styles.resumeViewer} aria-live="polite">
-              {studentSearchState.kind === 'loading' ? (
-                <p className={styles.emptyMessage}>학생 이력서를 불러오는 중입니다.</p>
+            {showsInlineFilters ? filterPanel : null}
+            <div className={styles.resumeResults}>
+              {hasActiveFilters(activeFilters) ? (
+                <div className={styles.activeFilters} aria-label="적용된 필터">
+                  {activeFilters.classes.map((classNumber) => (
+                    <Tag
+                      key={`class-${classNumber}`}
+                      removeLabel={`${classNumber}반 필터 삭제`}
+                      onRemove={() => {
+                        const removeFilter = (currentFilters: LibraryFilters) => ({
+                          ...currentFilters,
+                          classes: currentFilters.classes.filter((currentClass) => currentClass !== classNumber),
+                        })
+                        setActiveFilters(removeFilter)
+                        setDraftFilters(removeFilter)
+                        setVisiblePageIndex(0)
+                      }}
+                    >
+                      {classNumber}반
+                    </Tag>
+                  ))}
+                  {activeFilters.majors.map((major) => (
+                    <Tag
+                      key={`major-${major}`}
+                      removeLabel={`${major} 필터 삭제`}
+                      onRemove={() => {
+                        const removeFilter = (currentFilters: LibraryFilters) => ({
+                          ...currentFilters,
+                          majors: currentFilters.majors.filter((currentMajor) => currentMajor !== major),
+                        })
+                        setActiveFilters(removeFilter)
+                        setDraftFilters(removeFilter)
+                        setVisiblePageIndex(0)
+                      }}
+                    >
+                      {major}
+                    </Tag>
+                  ))}
+                </div>
               ) : null}
-              {studentSearchState.kind === 'failure' ? (
-                <p className={styles.emptyMessage} role="alert">
-                  {studentSearchState.message}
-                </p>
-              ) : null}
-              {studentSearchState.kind === 'success' && studentSearchState.students.length === 0 ? (
-                <p className={styles.emptyMessage}>
-                  {normalizedSearchKeyword ? '검색어와 일치하는 학생이 없습니다.' : '공개된 학생 이력서가 없습니다.'}
-                </p>
-              ) : null}
-              {studentSearchState.kind === 'success' && studentSearchState.students.length > 0 && filteredStudents.length === 0 ? (
-                <p className={styles.emptyMessage}>
-                  {activeFilterCount > 0 ? '필터와 일치하는 학생이 없습니다.' : '공개된 학생 이력서가 없습니다.'}
-                </p>
-              ) : null}
-              {studentSearchState.kind === 'success' && filteredStudents.length > 0 && resumeLoadState.kind === 'loading' ? (
-                <p className={styles.emptyMessage}>공개 이력서를 불러오는 중입니다.</p>
-              ) : null}
-              {studentSearchState.kind === 'success' && filteredStudents.length > 0 && resumeLoadState.kind === 'failure' ? (
-                <p className={styles.emptyMessage} role="alert">
-                  {resumeLoadState.message}
-                </p>
-              ) : null}
-              {studentSearchState.kind === 'success' && filteredStudents.length > 0 && resumeLoadState.kind === 'success' && librarySheetPages.length === 0 ? (
-                <p className={styles.emptyMessage}>공개된 포트폴리오 문서가 없습니다.</p>
-              ) : null}
-              {studentSearchState.kind === 'success' && filteredStudents.length > 0 && resumeLoadState.kind === 'success' && librarySheetPages.length > 0 ? (
-                <>
-                  <button
-                    aria-label="이전 페이지"
-                    className={`${styles.pageArrow} ${styles.previousArrow}`}
-                    disabled={startIndex === 0}
-                    type="button"
-                    onClick={() => setVisiblePageIndex(Math.max(0, startIndex - pageSize))}
-                  >
-                    ‹
-                  </button>
-                  <div className={styles.sheets}>
-                    {visibleResumePages.map(({ key, page, resume }) => (
-                      <ResumeFeedbackSheet
-                        pagesPerSpread={pageSize}
-                        ariaLabel={`${resume.name} 이력서 ${page.index + 1}쪽`}
-                        content={toSheetContent(resume, page)}
-                        key={key}
-                      />
-                    ))}
-                  </div>
-                  <button
-                    aria-label="다음 페이지"
-                    className={`${styles.pageArrow} ${styles.nextArrow}`}
-                    disabled={startIndex === lastPageIndex}
-                    type="button"
-                    onClick={() =>
-                      setVisiblePageIndex(Math.min(lastPageIndex, startIndex + pageSize))
-                    }
-                  >
-                    ›
-                  </button>
-                  <p className={styles.pageIndicator}>
-                    {displayedPageNumber} / {librarySheetPages.length}
+              <div data-resume-viewport className={styles.resumeViewer} aria-live="polite">
+                {studentSearchState.kind === 'loading' ? (
+                  <p className={styles.emptyMessage}>학생 이력서를 불러오는 중입니다.</p>
+                ) : null}
+                {studentSearchState.kind === 'failure' ? (
+                  <p className={styles.emptyMessage} role="alert">
+                    {studentSearchState.message}
                   </p>
-                </>
-              ) : null}
+                ) : null}
+                {studentSearchState.kind === 'success' && studentSearchState.students.length === 0 ? (
+                  <p className={styles.emptyMessage}>
+                    {normalizedSearchKeyword ? '검색어와 일치하는 학생이 없습니다.' : '공개된 학생 이력서가 없습니다.'}
+                  </p>
+                ) : null}
+                {studentSearchState.kind === 'success' && studentSearchState.students.length > 0 && filteredStudents.length === 0 ? (
+                  <p className={styles.emptyMessage}>
+                    {activeFilterCount > 0 ? '필터와 일치하는 학생이 없습니다.' : '공개된 학생 이력서가 없습니다.'}
+                  </p>
+                ) : null}
+                {studentSearchState.kind === 'success' && filteredStudents.length > 0 && resumeLoadState.kind === 'loading' ? (
+                  <p className={styles.emptyMessage}>공개 이력서를 불러오는 중입니다.</p>
+                ) : null}
+                {studentSearchState.kind === 'success' && filteredStudents.length > 0 && resumeLoadState.kind === 'failure' ? (
+                  <p className={styles.emptyMessage} role="alert">
+                    {resumeLoadState.message}
+                  </p>
+                ) : null}
+                {studentSearchState.kind === 'success' && filteredStudents.length > 0 && resumeLoadState.kind === 'success' && librarySheetPages.length === 0 ? (
+                  <p className={styles.emptyMessage}>공개된 포트폴리오 문서가 없습니다.</p>
+                ) : null}
+                {studentSearchState.kind === 'success' && filteredStudents.length > 0 && resumeLoadState.kind === 'success' && librarySheetPages.length > 0 ? (
+                  <>
+                    <button
+                      aria-label="이전 페이지"
+                      className={`${styles.pageArrow} ${styles.previousArrow}`}
+                      disabled={startIndex === 0}
+                      type="button"
+                      onClick={() => setVisiblePageIndex(Math.max(0, startIndex - pageSize))}
+                    >
+                      ‹
+                    </button>
+                    <div className={styles.sheets}>
+                      {visibleResumePages.map(({ key, page, resume }) => (
+                        <ResumeFeedbackSheet
+                          pagesPerSpread={pageSize}
+                          ariaLabel={`${resume.name} 이력서 ${page.index + 1}쪽`}
+                          content={toSheetContent(resume, page)}
+                          key={key}
+                        />
+                      ))}
+                    </div>
+                    <button
+                      aria-label="다음 페이지"
+                      className={`${styles.pageArrow} ${styles.nextArrow}`}
+                      disabled={startIndex === lastPageIndex}
+                      type="button"
+                      onClick={() =>
+                        setVisiblePageIndex(Math.min(lastPageIndex, startIndex + pageSize))
+                      }
+                    >
+                      ›
+                    </button>
+                    <p className={styles.pageIndicator}>
+                      {displayedPageNumber} / {librarySheetPages.length}
+                    </p>
+                  </>
+                ) : null}
+              </div>
             </div>
-            {isFilterPanelOpen ? (
+            {!showsInlineFilters && isFilterPanelOpen ? (
               <div className={styles.filterLayer} role="presentation">
                 <button
                   className={styles.filterScrim}
@@ -694,78 +781,7 @@ export function LibraryPageContent({ showsLoadError }: LibraryPageContentProps) 
                   aria-label="필터 닫기"
                   onClick={() => setIsFilterPanelOpen(false)}
                 />
-                <aside className={styles.filterPanel} aria-label="도서관 필터">
-                  <header className={styles.filterPanelHeader}>
-                    <h2>필터링</h2>
-                    <button className={styles.filterCloseButton} type="button" aria-label="필터 닫기" onClick={() => setIsFilterPanelOpen(false)}>
-                      ×
-                    </button>
-                  </header>
-                  <div className={styles.filterPanelBody}>
-                    <section className={styles.filterGroup}>
-                      <h3>전공</h3>
-                      <div className={styles.filterOptions}>
-                        {filterMajorOptions.length > 0 ? (
-                          filterMajorOptions.map((major) => (
-                            <CheckboxOption
-                              checked={draftFilters.majors.includes(major)}
-                              key={major}
-                              onCheckedChange={() =>
-                                setDraftFilters((currentFilters) => ({
-                                  ...currentFilters,
-                                  majors: toggleStringFilter(currentFilters.majors, major),
-                                }))
-                              }
-                            >
-                              {major}
-                            </CheckboxOption>
-                          ))
-                        ) : (
-                          <p className={styles.filterEmptyMessage}>선택할 전공이 없습니다.</p>
-                        )}
-                      </div>
-                    </section>
-                    <section className={styles.filterGroup}>
-                      <h3>반</h3>
-                      <div className={styles.filterOptions}>
-                        {filterClassOptions.map((classNumber) => (
-                          <CheckboxOption
-                            checked={draftFilters.classes.includes(classNumber)}
-                            key={classNumber}
-                            onCheckedChange={() =>
-                              setDraftFilters((currentFilters) => ({
-                                ...currentFilters,
-                                classes: toggleNumberFilter(currentFilters.classes, classNumber),
-                              }))
-                            }
-                          >
-                            {classNumber}반
-                          </CheckboxOption>
-                        ))}
-                      </div>
-                    </section>
-                  </div>
-                  <footer className={styles.filterActions}>
-                    <button
-                      className={styles.filterResetButton}
-                      type="button"
-                      onClick={() => setDraftFilters({ classes: [], majors: [] })}
-                    >
-                      초기화
-                    </button>
-                    <button
-                      className={styles.filterApplyButton}
-                      type="button"
-                      onClick={() => {
-                        setActiveFilters(draftFilters)
-                        setVisiblePageIndex(0)
-                        setIsFilterPanelOpen(false)
-                      }}
-                    >
-                      적용하기
-                    </button>
-                  </footer>
-                </aside>
+                {filterPanel}
               </div>
             ) : null}
           </section>
