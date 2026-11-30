@@ -16,13 +16,14 @@ export type AppHeaderItem = {
 
 export type AppHeaderProps = {
   readonly activeItem?: string
+  readonly hideActions?: boolean
   readonly items: readonly AppHeaderItem[]
   readonly loginHref?: string
   readonly showLogout?: boolean
   readonly showLogin?: boolean
 }
 
-export function AppHeader({ activeItem, items, loginHref = '/login', showLogout = false, showLogin = false }: AppHeaderProps) {
+export function AppHeader({ activeItem, hideActions = false, items, loginHref = '/login', showLogout = false, showLogin = false }: AppHeaderProps) {
   const router = useRouter()
 
   const handleLogout = () => {
@@ -44,23 +45,25 @@ export function AppHeader({ activeItem, items, loginHref = '/login', showLogout 
           )
         })}
       </nav>
-      <div className={styles.action}>
-        {showLogin ? (
-          <Link className={styles.loginButton} href={loginHref}>
-            <Icon name="login" />
-            <span>로그인</span>
-          </Link>
-        ) : showLogout ? (
-          <button className={styles.logoutButton} onClick={handleLogout} type="button">
-            <Icon name="logout" />
-            <span>로그아웃</span>
-          </button>
-        ) : (
-          <Link className={styles.iconButton} href={loginHref} aria-label="로그인" title="로그인">
-            <Icon name="login" />
-          </Link>
-        )}
-      </div>
+      {hideActions ? null : (
+        <div className={styles.action}>
+          {showLogin ? (
+            <Link className={styles.loginButton} href={loginHref}>
+              <Icon name="login" />
+              <span>로그인</span>
+            </Link>
+          ) : showLogout ? (
+            <button className={styles.logoutButton} onClick={handleLogout} type="button">
+              <Icon name="logout" />
+              <span>로그아웃</span>
+            </button>
+          ) : (
+            <Link className={styles.iconButton} href={loginHref} aria-label="로그인" title="로그인">
+              <Icon name="login" />
+            </Link>
+          )}
+        </div>
+      )}
     </header>
   )
 }

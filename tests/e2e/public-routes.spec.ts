@@ -296,9 +296,13 @@ test.describe('public route smoke', () => {
     await expect(page.getByRole('heading', { name: '도서관' })).toBeVisible()
     await expect(page.getByLabel('오혜민 이력서 1쪽')).toBeVisible()
     await expect(page.getByLabel('김태균 이력서 1쪽')).toBeVisible()
+
+    const header = (await page.locator('main > header').boundingBox())!
+    const searchField = (await page.getByRole('searchbox', { name: '학생 이름 검색' }).locator('..').boundingBox())!
+    expect(searchField.y - (header.y + header.height)).toBe(8)
   })
 
-  test('keeps company library filters visible beside or above the resumes', async ({ page }) => {
+  test('shows company library filters directly below the header', async ({ page }) => {
     const accessToken = createTestAccessToken('COMPANY')
     const students = [
       { classNumber: 1, major: '프론트엔드', studentId: 1, studentName: '가학생', studentNumber: '3101' },
@@ -315,18 +319,27 @@ test.describe('public route smoke', () => {
     }
 
     await page.goto('/library')
+    await expect(page.getByRole('button', { name: '로그아웃' })).toHaveCount(0)
     await page.getByRole('link', { name: '2026 9기 3학년 포트폴리오 열람' }).click()
 
+    const header = page.locator('main > header')
     const filters = page.getByRole('complementary', { name: '도서관 필터' })
+    const search = page.getByRole('searchbox', { name: '학생 이름 검색' })
     const firstResume = page.getByLabel('가학생 이력서 1쪽')
     const secondResume = page.getByLabel('나학생 이력서 1쪽')
     const viewer = page.locator('[data-resume-viewport]')
     await expect(filters.getByRole('checkbox', { name: '프론트엔드' })).toBeInViewport()
     await expect(page.getByRole('button', { name: '도서관 필터 열기' })).toHaveCount(0)
+    await expect(header.getByRole('button', { name: '로그아웃' })).toHaveCount(0)
+    await expect(header.getByRole('link', { name: '로그인' })).toHaveCount(0)
     await expect(firstResume).toBeVisible()
     await expect(secondResume).toBeVisible()
     const desktopViewer = (await viewer.boundingBox())!
-    expect((await filters.boundingBox())!.x).toBeGreaterThanOrEqual(desktopViewer.x + desktopViewer.width)
+    const desktopFilters = (await filters.boundingBox())!
+    const desktopHeader = (await header.boundingBox())!
+    expect(desktopFilters.x).toBeGreaterThanOrEqual(desktopViewer.x + desktopViewer.width)
+    expect(desktopFilters.y - (desktopHeader.y + desktopHeader.height)).toBe(8)
+    expect(desktopFilters.y).toBeLessThanOrEqual((await search.boundingBox())!.y)
 
     await filters.getByRole('checkbox', { name: '2반' }).check()
     await filters.getByRole('button', { name: '적용하기' }).click()
@@ -338,7 +351,9 @@ test.describe('public route smoke', () => {
     await page.evaluate(() => window.scrollTo(0, 0))
     await expect(filters.getByRole('heading', { name: '필터링' })).toBeInViewport()
     const mobileFilters = (await filters.boundingBox())!
-    expect(mobileFilters.y + mobileFilters.height).toBeLessThanOrEqual((await viewer.boundingBox())!.y)
+    const mobileHeader = (await header.boundingBox())!
+    expect(mobileFilters.y - (mobileHeader.y + mobileHeader.height)).toBe(8)
+    expect(mobileFilters.y + mobileFilters.height).toBeLessThanOrEqual((await search.boundingBox())!.y)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
     await filters.getByRole('button', { name: '초기화' }).click()
     await filters.getByRole('button', { name: '적용하기' }).click()
