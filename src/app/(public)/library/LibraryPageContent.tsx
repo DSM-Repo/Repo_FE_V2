@@ -598,13 +598,16 @@ export function LibraryPageContent({ showsLoadError }: LibraryPageContentProps) 
 
   return (
     <main className={styles.page}>
-      <AppHeader activeItem="library" items={navigationItems} showLogout={Boolean(accessToken)} />
+      <AppHeader activeItem="library" hideActions={showsInlineFilters} items={navigationItems} showLogout={Boolean(accessToken)} />
       {showsLoadError ? (
         <div className={styles.toastLayer}>
           <Toast variant="error">포트폴리오 문서를 불러오는데 실패하였습니다. 잠시 후 다시 시도해 주세요.</Toast>
         </div>
       ) : null}
-      <section className={styles.content} aria-labelledby="library-title">
+      <section
+        className={selectedDate !== undefined ? `${styles.content} ${styles.viewerContent}` : styles.content}
+        aria-labelledby="library-title"
+      >
         {selectedDate === undefined ? (
           <div className={styles.hero}>
             <h1 className={styles.title} id="library-title">
@@ -634,6 +637,7 @@ export function LibraryPageContent({ showsLoadError }: LibraryPageContentProps) 
           </div>
         ) : (
           <section className={showsInlineFilters ? `${styles.resumeLibrary} ${styles.resumeLibraryWithFilters}` : styles.resumeLibrary} aria-label={`${selectedDate}학년도 학생 이력서 목록`}>
+            {showsInlineFilters ? filterPanel : null}
             <div className={styles.viewerToolbar}>
               {showsInlineFilters ? null : (
                 <button
@@ -664,7 +668,6 @@ export function LibraryPageContent({ showsLoadError }: LibraryPageContentProps) 
                 전체 PDF 다운로드
               </Button>
             </div>
-            {showsInlineFilters ? filterPanel : null}
             <div className={styles.resumeResults}>
               {hasActiveFilters(activeFilters) ? (
                 <div className={styles.activeFilters} aria-label="적용된 필터">
