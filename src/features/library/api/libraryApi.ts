@@ -230,6 +230,14 @@ function parseLibraryResumePages(value: unknown): readonly LibraryResumePage[] |
   return pages.filter((page) => page !== undefined)
 }
 
+function parseSkills(value: unknown): readonly string[] | undefined {
+  if (value === undefined || value === null) {
+    return []
+  }
+
+  return Array.isArray(value) && value.every((skill) => typeof skill === 'string') ? value : undefined
+}
+
 function parseLibraryResume(value: unknown): LibraryResume | undefined {
   if (
     !isJsonRecord(value) ||
@@ -251,8 +259,9 @@ function parseLibraryResume(value: unknown): LibraryResume | undefined {
   }
 
   const pages = parseLibraryResumePages(value['pages'])
+  const skills = parseSkills(value['skills'])
 
-  if (!pages) {
+  if (!pages || !skills) {
     return undefined
   }
 
@@ -269,6 +278,7 @@ function parseLibraryResume(value: unknown): LibraryResume | undefined {
       typeof value['profileImageUrl'] === 'string' ? normalizeApiImageUrl(value['profileImageUrl'], LIBRARY_API_BASE_URL) : '',
     releasedAt: value['releasedAt'],
     resumeId: value['resumeId'],
+    skills,
     studentId: value['studentId'],
     studentNumber: value['studentNumber'],
     year: value['year'],

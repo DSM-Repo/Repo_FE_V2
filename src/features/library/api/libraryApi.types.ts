@@ -85,6 +85,7 @@ export type LibraryResume = {
   readonly profileImageUrl: string
   readonly releasedAt: string
   readonly resumeId: string
+  readonly skills: readonly string[]
   readonly studentId: number
   readonly studentNumber: string
   readonly year: number

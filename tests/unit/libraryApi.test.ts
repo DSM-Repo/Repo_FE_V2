@@ -175,6 +175,7 @@ test('getLibraryResumeByStudentId requests one public resume and returns parsed 
         profileImageUrl: 'https://cdn.example.test/profile.png',
         releasedAt: '2026-09-15T14:54:37.468Z',
         resumeId: 'resume-1',
+        skills: ['Java', 'Spring'],
         studentId: 1,
         studentNumber: '30101',
         year: 3,
@@ -207,6 +208,7 @@ test('getLibraryResumeByStudentId requests one public resume and returns parsed 
       profileImageUrl: 'https://cdn.example.test/profile.png',
       releasedAt: '2026-09-15T14:54:37.468Z',
       resumeId: 'resume-1',
+      skills: ['Java', 'Spring'],
       studentId: 1,
       studentNumber: '30101',
       year: 3,
@@ -254,6 +256,7 @@ test('getLibraryResumeByStudentId accepts nullable profile image from library re
   assert.equal(result.kind, 'success')
   if (result.kind === 'success') {
     assert.equal(result.resume.profileImageUrl, '')
+    assert.deepEqual(result.resume.skills, [])
     assert.equal(result.resume.name, '김태균')
     assert.equal(result.resume.pages[0]?.id, '3d5ae3e3-60fa-4730-91ac-8c15fb9fe516')
     assert.equal(result.resume.pages[0]?.type, 'PROFILE')

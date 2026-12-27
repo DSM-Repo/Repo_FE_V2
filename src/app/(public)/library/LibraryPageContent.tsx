@@ -18,6 +18,7 @@ import {
 import { getLibraryNavigationItems } from '@/features/library/navigation'
 import type { InternalHref } from '@/shared/lib/internalHref'
 import type { LibraryBookCardProps, ResumeBookSheetContent } from '@/shared/ui'
+import { splitIntroduction } from '@/shared/lib/resumeIntroduction'
 import { useResumePageSize } from '@/shared/lib/useResumePageSize'
 import { AppHeader, Button, CheckboxOption, LibraryBookCard, ResumeFeedbackSheet, SearchField, Tag, Toast } from '@/shared/ui'
 
@@ -126,12 +127,15 @@ function toHeadline(resume: LibraryResume) {
 }
 
 function toSheetContent(resume: LibraryResume, page: LibraryResumePage): ResumeBookSheetContent {
+  const introduction = splitIntroduction(resume.introduce)
+
   return {
     activities: [],
     contests: [],
     email: resume.email,
     headline: toHeadline(resume),
-    introduce: resume.introduce,
+    introTitle: introduction.introTitle,
+    introduce: introduction.introduce,
     majorName: resume.majorName,
     name: resume.name,
     pageContent: page.content,
@@ -140,7 +144,7 @@ function toSheetContent(resume: LibraryResume, page: LibraryResumePage): ResumeB
     profileImageUrl: resume.profileImageUrl,
     project: page.project,
     projects: [],
-    skills: [],
+    skills: page.type === 'PROFILE' ? resume.skills : [],
   }
 }
 
