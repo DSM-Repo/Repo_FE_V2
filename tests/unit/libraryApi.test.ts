@@ -263,6 +263,28 @@ test('getLibraryResumeByStudentId accepts nullable profile image from library re
   }
 })
 
+test('getLibraryResumeByStudentId keeps the resume readable when skills are malformed', async () => {
+  for (const { expected, skills } of [
+    { expected: [], skills: 'Java' },
+    { expected: [], skills: { name: 'Java' } },
+    { expected: ['Java', 'Spring'], skills: ['Java', 1, null, 'Spring'] },
+  ]) {
+    globalThis.fetch = async () => new Response(JSON.stringify({
+      cohort: 11, date: 2026, email: '', introduce: '', majorName: '', name: '김학생',
+      pages: [{ content: '프로필 본문', id: 'profile-page', index: 0, type: 'PROFILE' }],
+      portfolioUrl: '', profileImageUrl: null, releasedAt: '', resumeId: 'resume-id', skills, studentId: 1,
+      studentNumber: '2101', year: 2,
+    }))
+
+    const result = await libraryApi.getLibraryResumeByStudentId({ accessToken: 'token', studentId: 1 })
+
+    assert.equal(result.kind, 'success')
+    if (result.kind !== 'success') throw new Error('Expected public resume')
+    assert.equal(result.resume.pages[0]?.content, '프로필 본문')
+    assert.deepEqual(result.resume.skills, expected)
+  }
+})
+
 test('getLibraryResumeByStudentId preserves project pages from library resume response', async () => {
   globalThis.fetch = async () =>
     new Response(
