@@ -473,4 +473,35 @@ test.describe('public route smoke', () => {
     await expect(page.getByText('문서화')).toBeVisible()
     await expect(page.getByRole('heading', { level: 2, name: '협업 과정' })).toBeVisible()
   })
+
+  for (const { headline, path } of [
+    { headline: '2101 소프트웨어개발과', path: '/library?date=2026' },
+    { headline: '2026학년도 9기 3학년', path: '/resume-books/1' },
+  ]) {
+    test(`shows the introduction title and skills on the profile page at ${path}`, async ({ page }) => {
+      await page.addInitScript(
+        ({ key, value }) => window.localStorage.setItem(key, value),
+        { key: accessTokenStorageKey, value: testAccessToken },
+      )
+      await page.route(`${apiBaseUrl}/library`, (route) => route.fulfill({ json: [{ cohort: 9, date: 2026, year: 3 }] }))
+      await page.route(`${apiBaseUrl}/library/search?*`, (route) => route.fulfill({ json: {
+        content: [{ studentId: 1, studentName: '김학생', major: '백엔드' }], totalElements: 1,
+      } }))
+      await page.route(`${apiBaseUrl}/library/1`, (route) => route.fulfill({ json: {
+        ...createLibraryResume({ name: '김학생', pageCount: 2, studentId: 1, studentNumber: '2101' }),
+        introduce: '끝까지 파고드는 개발자\n문제를 정의하고 해결합니다.',
+        skills: ['Java', 'Spring'],
+      } }))
+
+      await page.goto(path)
+
+      const profileSheet = page.getByRole('article', { name: '김학생 이력서 1쪽' })
+      await expect(profileSheet.getByRole('heading', { name: '끝까지 파고드는 개발자', exact: true })).toBeVisible()
+      await expect(profileSheet.getByText('문제를 정의하고 해결합니다.', { exact: true })).toBeVisible()
+      await expect(profileSheet.getByRole('heading', { name: headline })).toHaveCount(0)
+      await expect(profileSheet.getByLabel('학번 및 이메일')).toContainText(headline)
+      await expect(profileSheet.getByRole('listitem')).toHaveText(['Java', 'Spring'])
+      await expect(page.getByRole('heading', { name: '기술스택' })).toHaveCount(1)
+    })
+  }
 })

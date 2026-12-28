@@ -13,6 +13,7 @@ import {
   type ResumePage,
 } from '@/features/resume/api'
 import { teacherNavigationItems } from '@/features/teacher/navigation'
+import { splitIntroduction } from '@/shared/lib/resumeIntroduction'
 import type { ResumeBookSheetContent, ResumeBookSheetFeedbackMarker } from '@/shared/ui'
 import { useResumePageSize } from '@/shared/lib/useResumePageSize'
 import { AppHeader, Icon, ResumeFeedbackSheet, Switch, Toast } from '@/shared/ui'
@@ -44,15 +45,6 @@ function toStudentId(value: string | string[] | undefined) {
   const studentId = rawValue ? Number(rawValue) : Number.NaN
 
   return Number.isInteger(studentId) && studentId > 0 ? studentId : undefined
-}
-
-function splitIntroduction(value: string) {
-  const [introTitle = '', ...introduceLines] = value.replace(/\r/g, '').split('\n')
-
-  return {
-    introduce: introduceLines.join('\n'),
-    introTitle,
-  }
 }
 
 function toSheetContent(resume: Resume, page: ResumePage | undefined): ResumeBookSheetContent {

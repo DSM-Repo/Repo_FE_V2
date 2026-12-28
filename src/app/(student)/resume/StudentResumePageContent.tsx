@@ -25,6 +25,7 @@ import {
   type ResumeSaveProject,
 } from '@/features/resume/api'
 import { getUserMe, updateUserMajor, type UserMe, type UserMeResult } from '@/features/user/api'
+import { splitIntroduction } from '@/shared/lib/resumeIntroduction'
 import { writeProjectImageSize, type ProjectImageSize } from '@/shared/lib/projectImageSize'
 import { useResumePageSize } from '@/shared/lib/useResumePageSize'
 import { splitMarkdownIntoPageChunks } from './markdownPagination'
@@ -144,15 +145,6 @@ function toInitialViewMode(mode: string | null): ViewMode {
   }
 
   return 'view'
-}
-
-function splitIntroduction(value: string) {
-  const [introTitle = '', ...introduceLines] = value.replace(/\r/g, '').split('\n')
-
-  return {
-    introduce: introduceLines.join('\n'),
-    introTitle,
-  }
 }
 
 function joinIntroduction(draft: ResumeDraft) {

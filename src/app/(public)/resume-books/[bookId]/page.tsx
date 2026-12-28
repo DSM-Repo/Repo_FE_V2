@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 
 import { getSavedAccessToken } from '@/features/auth/api'
+import { splitIntroduction } from '@/shared/lib/resumeIntroduction'
 import { useResumePageSize } from '@/shared/lib/useResumePageSize'
 import {
   getLibraryResumeByStudentId,
@@ -60,12 +61,15 @@ function toHeadline(resume: LibraryResume) {
 }
 
 function toSheetContent(resume: LibraryResume, page: LibraryResumePage): ResumeBookSheetContent {
+  const introduction = splitIntroduction(resume.introduce)
+
   return {
     activities: [],
     contests: [],
     email: resume.email,
     headline: toHeadline(resume),
-    introduce: resume.introduce,
+    introTitle: introduction.introTitle,
+    introduce: introduction.introduce,
     majorName: resume.majorName,
     name: resume.name,
     pageContent: page.content,
@@ -74,7 +78,7 @@ function toSheetContent(resume: LibraryResume, page: LibraryResumePage): ResumeB
     profileImageUrl: resume.profileImageUrl,
     project: page.project,
     projects: [],
-    skills: [],
+    skills: page.type === 'PROFILE' ? resume.skills : [],
   }
 }
 
